@@ -12,7 +12,7 @@ It uses the [Grails Adapter for Inertia.js](https://github.com/matrei/grails-ine
 
 >[!NOTE]
 > There is a live demo of this application at:
-> **https://pingcrm.mattiasreichel.com**
+> **https://pingcrm.matrei.dev**
 > 
 > The demo is running in a container that is destroyed/recreated at the top of every hour.\
 >**Please be respectful when editing data!**
