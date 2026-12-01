@@ -35,11 +35,11 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.RememberMeServices
 import org.springframework.security.web.authentication.logout.SimpleUrlLogoutSuccessHandler
 import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices
-import org.springframework.security.web.csrf.CsrfFilter
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache
 import org.springframework.security.web.savedrequest.RequestCache
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 import org.springframework.security.web.util.matcher.OrRequestMatcher
+import org.springframework.security.web.util.matcher.RequestMatcher
 
 import grails.compiler.beans.GrailsBeans
 
@@ -59,6 +59,21 @@ import pingcrm.UserPasswordEncoderListener
 class SecurityConfig {
 
     static final String LOGIN_URL = '/login'
+
+    /**
+     * The files whose responses are cached, which don't set the XSRF-TOKEN cookie,
+     * as it would be cached with them: the static files, which anyone may cache,
+     * and the images
+     */
+    static final List<String> CACHED_FILES = ['/static/**', '/img/**'].asImmutable()
+
+    /**
+     * @return The GET requests of the cached files (see CACHED_FILES)
+     */
+    static RequestMatcher cachedFiles() {
+        var matcher = PathPatternRequestMatcher.withDefaults()
+        new OrRequestMatcher(CACHED_FILES.collect { matcher.matcher(HttpMethod.GET, it) as RequestMatcher })
+    }
 
     static beans = {
 
@@ -152,11 +167,13 @@ class SecurityConfig {
                 .requestCache {
                     it.requestCache(requestCache)
                 }
-                // Sets an XSRF-TOKEN cookie, and accepts its value in the X-XSRF-TOKEN header (sent by Inertia)
+                // Sets an XSRF-TOKEN cookie, but not on the cached files,
+                // and accepts its value in the X-XSRF-TOKEN header (sent by Inertia)
                 .csrf {
-                    it.spa()
+                    it
+                        .spa()
+                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler(cachedFiles()))
                 }
-                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter)
                 .build()
         }
     }
